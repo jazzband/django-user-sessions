@@ -10,8 +10,18 @@ class SessionMiddleware(DjangoSessionMiddleware):
     """
     def process_request(self, request):
         session_key = request.COOKIES.get(settings.SESSION_COOKIE_NAME, None)
+        ip = (
+            request.META.get('REMOTE_ADDR', '')
+            if getattr(settings, 'SESSION_TRACK_IP', True)
+            else None
+        )
+        user_agent = (
+            request.META.get('HTTP_USER_AGENT', '')
+            if getattr(settings, 'SESSION_TRACK_BROWSER', True)
+            else None
+        )
         request.session = self.SessionStore(
-            ip=request.META.get('REMOTE_ADDR', ''),
-            user_agent=request.META.get('HTTP_USER_AGENT', ''),
+            ip=ip,
+            user_agent=user_agent,
             session_key=session_key
         )
