@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import auth
 from django.contrib.sessions.backends.db import SessionStore as DBStore
 
@@ -9,6 +10,10 @@ class SessionStore(DBStore):
     def __init__(self, session_key=None, user_agent=None, ip=None):
         super().__init__(session_key)
         # Truncate user_agent string to max_length of the CharField
+        if not getattr(settings, 'SESSION_TRACK_BROWSER', True):
+            user_agent = None
+        if not getattr(settings, 'SESSION_TRACK_IP', True):
+            ip = None
         self.user_agent = user_agent[:200] if user_agent else user_agent
         self.ip = ip
         self.user_id = None

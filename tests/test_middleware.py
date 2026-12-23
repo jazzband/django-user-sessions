@@ -43,3 +43,32 @@ class MiddlewareTest(TestCase):
     def test_long_ua(self):
         self.client.get('/modify_session/',
                         HTTP_USER_AGENT=''.join('a' for _ in range(400)))
+
+    def test_disable_track_ip(self):
+        with self.settings(SESSION_TRACK_IP=False):
+            self.client.get('/modify_session/', HTTP_USER_AGENT='Python/2.7')
+        session = Session.objects.get(
+            pk=self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        )
+        self.assertIsNone(session.ip)
+        self.assertEqual(session.user_agent, 'Python/2.7')
+
+    def test_disable_track_browser(self):
+        with self.settings(SESSION_TRACK_BROWSER=False):
+            self.client.get('/modify_session/', HTTP_USER_AGENT='Python/2.7')
+        session = Session.objects.get(
+            pk=self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        )
+        self.assertEqual(session.ip, '127.0.0.1')
+        self.assertIsNone(session.user_agent)
+
+    def test_disable_track_ip_and_browser(self):
+        with self.settings(
+            SESSION_TRACK_IP=False, SESSION_TRACK_BROWSER=False
+        ):
+            self.client.get('/modify_session/', HTTP_USER_AGENT='Python/2.7')
+        session = Session.objects.get(
+            pk=self.client.cookies[settings.SESSION_COOKIE_NAME].value
+        )
+        self.assertIsNone(session.ip)
+        self.assertIsNone(session.user_agent)
