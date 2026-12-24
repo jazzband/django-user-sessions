@@ -97,3 +97,30 @@ class SessionStoreTest(TestCase):
 
         session = Session.objects.get(pk=self.store.session_key)
         self.assertEqual(session.user_id, None)
+
+    def test_save_anonymous_disabled(self):
+        with self.settings(SESSION_SAVE_ANONYMOUS=False):
+            self.store['foo'] = 'bar'
+            self.store.save()
+        self.assertEqual(Session.objects.count(), 0)
+
+    def test_save_authenticated_when_anonymous_disabled(self):
+        with self.settings(SESSION_SAVE_ANONYMOUS=False):
+            self.store[auth.SESSION_KEY] = 1
+            self.store.save()
+        self.assertTrue(
+            Session.objects.filter(pk=self.store.session_key, user_id=1).exists()
+        )
+
+    def test_save_existing_authenticated_session_when_anonymous_disabled(self):
+        self.store[auth.SESSION_KEY] = 1
+        self.store.save()
+        store2 = SessionStore(
+            session_key=self.store.session_key,
+            user_agent='Python/3.13',
+            ip='127.0.0.1',
+        )
+        with self.settings(SESSION_SAVE_ANONYMOUS=False):
+            store2.save()
+        session = Session.objects.get(pk=self.store.session_key)
+        self.assertEqual(session.user_id, 1)

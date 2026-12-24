@@ -1,4 +1,6 @@
+from django.conf import settings
 from django.contrib import auth
+from django.contrib.sessions.backends.base import CreateError
 from django.contrib.sessions.backends.db import SessionStore as DBStore
 
 
@@ -12,6 +14,7 @@ class SessionStore(DBStore):
         self.user_agent = user_agent[:200] if user_agent else user_agent
         self.ip = ip
         self.user_id = None
+        self._anonymous_create_skipped = False
 
     # Used by superclass to get self.model, which is used elsewhere
     @classmethod
@@ -55,6 +58,30 @@ class SessionStore(DBStore):
             user_id=self.user_id,
             ip=self.ip,
         )
+
+    def save(self, must_create=False):
+        if not getattr(settings, 'SESSION_SAVE_ANONYMOUS', True):
+            if (
+                self.user_id is None
+                and self._session_key is not None
+                and not must_create
+                and not self._anonymous_create_skipped
+            ):
+                # Load existing session to populate user_id before deciding
+                self._get_session(no_load=False)
+            if self.user_id is None:
+                if must_create:
+                    self._anonymous_create_skipped = True
+                return
+            if self._anonymous_create_skipped and not must_create:
+                self._anonymous_create_skipped = False
+                while True:
+                    try:
+                        return super().save(must_create=True)
+                    except CreateError:
+                        self._session_key = self._get_new_session_key()
+        self._anonymous_create_skipped = False
+        return super().save(must_create=must_create)
 
     def clear(self):
         super().clear()
