@@ -64,3 +64,14 @@ The user's IP address and user agent are also stored on the session. This
 allows to show a list of active sessions to the user in the admin:
 
 .. image:: _static/admin-view.png
+
+
+Avoiding anonymous sessions
+---------------------------
+
+By default, ``django-user-sessions`` persists sessions for both authenticated
+and anonymous users. To prevent anonymous sessions (such as those created by
+health checks or unauthenticated requests) from being stored in the database,
+set the following option in your Django settings::
+
+    SESSION_SAVE_ANONYMOUS = False
